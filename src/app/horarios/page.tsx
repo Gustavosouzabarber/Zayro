@@ -8,7 +8,7 @@ type Shop = { id: string; name: string; role: string };
 type Day = { weekday: number; label: string; is_closed: boolean; opens_at: string; closes_at: string; slot_interval_minutes: number };
 const labels = ["Domingo", "Segunda-feira", "Terça-feira", "Quarta-feira", "Quinta-feira", "Sexta-feira", "Sábado"];
 const initialDays = (): Day[] => labels.map((label, weekday) => ({
-  weekday, label, is_closed: weekday === 0, opens_at: "09:00", closes_at: "18:00", slot_interval_minutes: 30
+  weekday, label, is_closed: true, opens_at: "09:00", closes_at: "18:00", slot_interval_minutes: 30
 }));
 
 export default function BusinessHoursPage() {
