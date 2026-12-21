@@ -1,33 +1,51 @@
 # ZAYRO
 
-Sistema SaaS de gestão para barbearias, construído com Next.js 15, React 19 e Supabase.
+SaaS de gestão para barbearias, com painel operacional, agendamento público e base administrativa multiempresa.
 
-## O que já está conectado
-- Login e criação de conta com Supabase Auth.
-- Criação da primeira barbearia pela Edge Function protegida `create-barbershop`.
-- Seleção da unidade associada ao usuário.
-- Painel de resumo com dados do banco.
-- Cadastros básicos de clientes, profissionais, serviços, lançamentos de caixa e produtos de estoque.
-- Consulta inicial da agenda.
-- RLS habilitado nas tabelas do banco; as consultas são sempre limitadas à unidade selecionada e também protegidas pelas políticas do banco.
+## Stack
+- Next.js 15 / React 19 / TypeScript
+- Supabase Auth, PostgreSQL com Row Level Security e Edge Functions
+- GitHub Actions para type-check e build de produção
 
-## Banco Supabase
-Projeto: `bcafvksvnotbcfgjsdxz`.
+## Funcionalidades implementadas no código
+- Cadastro e login com Supabase Auth.
+- Criação de barbearia com função server-side protegida por JWT.
+- Painel por barbearia: clientes, profissionais, serviços, agenda, caixa, comissões, estoque e movimentações.
+- Edição e exclusão de cadastros operacionais compatíveis.
+- Configuração semanal de expediente, fuso horário e intervalo de agendamento.
+- Página pública de agendamento por slug, consultando catálogo e horários disponíveis no servidor.
+- Painel global de operação: visão de barbearias, CRUD de planos e atualização administrativa de status de assinatura.
+- Políticas RLS e funções auxiliares para isolamento multi-tenant e administradores globais.
 
-Tabelas existentes: `barbershops`, `shop_members`, `barbers`, `clients`, `services`, `appointments`, `cash_entries`, `commissions`, `inventory_items`, `stock_movements`.
+## Supabase
+Projeto: `bcafvksvnotbcfgjsdxz`
 
-A função `create-barbershop` está publicada com verificação JWT ativada. A chave service role é usada somente no ambiente servidor da função, nunca no navegador.
+Edge Functions ativas:
+- `create-barbershop` — exige JWT.
+- `public-booking` — endpoint público com catálogo, disponibilidade, reserva e limitação de requisições.
 
-## Rodar localmente
-Requisitos: Node.js 20+.
+A chave `service_role` é usada somente no ambiente servidor das Edge Functions. Nunca coloque secrets no navegador, no repositório ou em mensagens.
+
+## Configuração local
+Requer Node.js 20+.
 
 1. Copie `.env.example` para `.env.local`.
-2. Preencha `NEXT_PUBLIC_SUPABASE_URL` e `NEXT_PUBLIC_SUPABASE_ANON_KEY` com a URL e a chave pública (publishable/anon) do projeto.
+2. Configure `NEXT_PUBLIC_SUPABASE_URL` e `NEXT_PUBLIC_SUPABASE_ANON_KEY` com os valores públicos do projeto Supabase.
 3. Execute `npm install`, `npm run dev` e abra `http://localhost:3000`.
 
-## Estado e limitações importantes
-Esta é uma versão funcional inicial em desenvolvimento, não um produto certificado para produção. Ainda precisam ser implementados e testados: edição e exclusão de registros, fluxo completo de agendamento com validação de conflitos/horários, detalhes de clientes e histórico, fechamento de caixa e despesas com relatórios, cálculo e pagamento de comissões, movimentação transacional de estoque, permissões granulares por função, portal público de agendamento, painel global do operador ZAYRO, planos e cobrança recorrente, notificações, testes automatizados, monitoramento e revisão LGPD.
+## Verificação automatizada
+O GitHub Actions executa `npm install`, `npx tsc --noEmit` e `npm run build`.
 
-O build e os testes automatizados ainda não foram executados neste ambiente. Não há URL pública de produção configurada.
+## Etapas obrigatórias antes de produção
+O projeto ainda não está publicado nem pronto para receber clientes reais. Antes disso:
+1. Configurar hospedagem, domínio, variáveis públicas e URLs de redirecionamento do Supabase Auth.
+2. Criar a primeira conta de usuário pelo formulário de cadastro; confirmar o e-mail, se a confirmação estiver habilitada.
+3. Promover essa conta a administradora global por um procedimento administrativo seguro, usando o UUID da conta — nunca habilitar automaticamente o primeiro cadastro público como administrador.
+4. Configurar planos e preços comerciais reais.
+5. Integrar um gateway de pagamento recorrente e validar webhooks/assinaturas.
+6. Testar cadastro, isolamento entre barbearias, agenda, conflitos de horários, fuso horário, permissões, estoque e financeiro com dados de teste.
+7. Realizar revisão final de segurança, privacidade/LGPD, backups, monitoramento e recuperação.
 
-Nunca coloque `service_role`, secret keys ou credenciais privadas no frontend ou no GitHub.
+## Estado atual
+O build de produção e o type-check passaram no GitHub Actions. As Edge Functions estão ativas e o Supabase não apontou alertas críticos nos checks executados. Isso não substitui testes ponta a ponta com usuários reais. Neste momento o projeto ainda não tem usuários Auth nem administradores globais cadastrados; também não há hospedagem/domínio ou cobrança recorrente configurados.
+
