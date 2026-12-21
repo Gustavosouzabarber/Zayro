@@ -6,7 +6,7 @@ import { supabase } from "@/lib/supabase";
 
 type Service = { id: string; name: string; price: number; duration_minutes: number };
 type Barber = { id: string; name: string };
-type Catalog = { shop: { name: string }; services: Service[]; barbers: Barber[] };
+type Catalog = { shop: { name: string; timezone: string }; services: Service[]; barbers: Barber[] };
 
 export default function PublicBookingPage() {
   const params = useParams<{ slug: string }>();
@@ -19,6 +19,8 @@ export default function PublicBookingPage() {
   const [barberId, setBarberId] = useState("");
   const [day, setDay] = useState("");
   const [time, setTime] = useState("");
+  const [slots, setSlots] = useState<string[]>([]);
+  const [slotsLoading, setSlotsLoading] = useState(false);
   const [notes, setNotes] = useState("");
   const [loading, setLoading] = useState(true);
   const [sending, setSending] = useState(false);
@@ -43,21 +45,37 @@ export default function PublicBookingPage() {
     return () => { active = false; };
   }, [slug]);
 
+  useEffect(() => {
+    let active = true;
+    async function loadSlots() {
+      setSlots([]); setTime("");
+      if (!supabase || !catalog || !day || !barberId || !serviceId) return;
+      setSlotsLoading(true);
+      const { data, error } = await supabase.functions.invoke("public-booking", {
+        body: { action: "availability", slug, date: day, barber_id: barberId, service_id: serviceId }
+      });
+      if (!active) return;
+      if (error || data?.error) setError(data?.error || "Não foi possível consultar os horários.");
+      else { setSlots(data.slots || []); setError(""); }
+      setSlotsLoading(false);
+    }
+    loadSlots();
+    return () => { active = false; };
+  }, [catalog, day, barberId, serviceId, slug]);
+
   async function submit(e: FormEvent) {
     e.preventDefault();
     if (!supabase) return;
     setError(""); setSuccess(""); setSending(true);
     try {
-      const startsAt = new Date(`${day}T${time}:00`);
-      if (Number.isNaN(startsAt.getTime())) throw new Error("Informe a data e o horário.");
       const { data, error } = await supabase.functions.invoke("public-booking", {
-        body: { action: "book", slug, name, phone, email, service_id: serviceId, barber_id: barberId, starts_at: startsAt.toISOString(), notes }
+        body: { action: "book", slug, name, phone, email, service_id: serviceId, barber_id: barberId, date: day, time, notes }
       });
       if (error || data?.error) throw new Error(data?.error || "Não foi possível concluir o agendamento.");
       const selectedService = catalog?.services.find(x => x.id === serviceId);
       const selectedBarber = catalog?.barbers.find(x => x.id === barberId);
-      setSuccess(`Agendamento solicitado com sucesso para ${startsAt.toLocaleString("pt-BR")}. ${selectedService?.name || ""} com ${selectedBarber?.name || ""}.`);
-      setDay(""); setTime(""); setNotes("");
+      setSuccess(`Solicitação registrada para ${day.split("-").reverse().join("/")} às ${time}. ${selectedService?.name || ""} com ${selectedBarber?.name || ""}.`);
+      setDay(""); setTime(""); setSlots([]); setNotes("");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Erro inesperado. Tente novamente.");
     } finally { setSending(false); }
@@ -71,7 +89,7 @@ export default function PublicBookingPage() {
     <div className="brand"><span className="mark">Z</span><span>ZAYRO</span></div>
     <div className="eyebrow">AGENDE SEU HORÁRIO</div>
     <h1>{catalog.shop.name}</h1>
-    <p className="bookingIntro">Escolha o serviço, profissional e horário que prefere.</p>
+    <p className="bookingIntro">Escolha o serviço, profissional e um horário disponível.</p>
     {error && <div className="notice">{error}</div>}
     {success && <div className="bookingSuccess"><b>Solicitação registrada</b><p>{success}</p><small>A barbearia poderá entrar em contato para confirmar os detalhes.</small></div>}
     {(!catalog.services.length || !catalog.barbers.length) ? <p>Esta barbearia ainda não cadastrou serviços e profissionais disponíveis para agendamento.</p> :
@@ -81,9 +99,15 @@ export default function PublicBookingPage() {
       <label>E-mail (opcional)<input type="email" value={email} onChange={e=>setEmail(e.target.value)} maxLength={254} placeholder="voce@email.com"/></label>
       <label>Serviço<select value={serviceId} onChange={e=>setServiceId(e.target.value)} required>{catalog.services.map(s=><option key={s.id} value={s.id}>{s.name} · {Number(s.price).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})} · {s.duration_minutes} min</option>)}</select></label>
       <label>Profissional<select value={barberId} onChange={e=>setBarberId(e.target.value)} required>{catalog.barbers.map(b=><option key={b.id} value={b.id}>{b.name}</option>)}</select></label>
-      <div className="bookingDateRow"><label>Data<input type="date" value={day} min={minDate} onChange={e=>setDay(e.target.value)} required/></label><label>Horário preferido<input type="time" value={time} onChange={e=>setTime(e.target.value)} required/></label></div>
+      <label>Data<input type="date" value={day} min={minDate} onChange={e=>setDay(e.target.value)} required/></label>
+      <label>Horários disponíveis
+        <select value={time} onChange={e=>setTime(e.target.value)} required disabled={!day || slotsLoading || !slots.length}>
+          <option value="">{!day ? "Escolha uma data primeiro" : slotsLoading ? "Consultando horários..." : slots.length ? "Selecione um horário" : "Sem horários disponíveis nesta data"}</option>
+          {slots.map(slot=><option key={slot} value={slot}>{slot}</option>)}
+        </select>
+      </label>
       <label>Observações (opcional)<textarea value={notes} onChange={e=>setNotes(e.target.value)} maxLength={500} rows={3} placeholder="Alguma preferência?"/></label>
-      <button disabled={sending}>{sending ? "ENVIANDO..." : "SOLICITAR AGENDAMENTO ↗"}</button>
+      <button disabled={sending || slotsLoading || !time}>{sending ? "ENVIANDO..." : "SOLICITAR AGENDAMENTO ↗"}</button>
     </form>}
     <small className="bookingFoot">Agendamento online · Tecnologia ZAYRO</small>
   </section></main>;
