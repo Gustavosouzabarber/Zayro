@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Suspense } from "react";\nimport { useSearchParams } from "next/navigation";
+import { Suspense } from "react";
+import { useSearchParams } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 
 type Shop = { id: string; name: string; role: string };
@@ -11,7 +12,11 @@ const initialDays = (): Day[] => labels.map((label, weekday) => ({
   weekday, label, is_closed: true, opens_at: "09:00", closes_at: "18:00", slot_interval_minutes: 30
 }));
 
-export default function BusinessHoursPage() {\n  return <Suspense fallback={<main className="authShell"><div className="authCard">Carregando expediente...</div></main>}><BusinessHoursContent /></Suspense>;\n}\n\nfunction BusinessHoursContent() {
+export default function BusinessHoursPage() {
+  return <Suspense fallback={<main className="authShell"><div className="authCard">Carregando expediente...</div></main>}><BusinessHoursContent /></Suspense>;
+}
+
+function BusinessHoursContent() {
   const params = useSearchParams();
   const [shops, setShops] = useState<Shop[]>([]);
   const [shopId, setShopId] = useState(params.get("shop") || "");
