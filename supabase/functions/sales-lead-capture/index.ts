@@ -11,7 +11,7 @@ const response = (body: unknown, status = 200, origin?: string | null) => {
   const headers = new Headers({ "Content-Type": "application/json", "Vary": "Origin" });
   if (origin && allowedOrigins.has(origin)) {
     headers.set("Access-Control-Allow-Origin", origin);
-    headers.set("Access-Control-Allow-Headers", "content-type");
+    headers.set("Access-Control-Allow-Headers", "apikey, authorization, content-type");
     headers.set("Access-Control-Allow-Methods", "POST, OPTIONS");
   }
   return new Response(JSON.stringify(body), { status, headers });
