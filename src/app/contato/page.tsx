@@ -12,6 +12,7 @@ export default function ContactPage() {
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    const formElement = event.currentTarget;
     setLoading(true);
     setError("");
     const form = new FormData(event.currentTarget);
@@ -41,7 +42,7 @@ export default function ContactPage() {
       const data = await result.json();
       if (!result.ok) throw new Error(data.error || "Não foi possível enviar. Tente novamente.");
       setSent(true);
-      event.currentTarget.reset();
+      formElement.reset();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Erro ao enviar. Tente novamente.");
     } finally {
