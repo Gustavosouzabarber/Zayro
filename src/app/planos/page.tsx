@@ -30,6 +30,7 @@ export default function PlansPage() {
         ))}
       </section>
       <p className="plansGuarantee">Todos os planos incluem garantia de 7 dias. Consulte as condições no checkout.</p>
+      <p style={{ textAlign: "center", margin: "18px auto 36px" }}>Quer conhecer o sistema antes? <a href="/contato" style={{ textDecoration: "underline" }}>Solicite uma apresentação ↗</a></p>
       <footer className="plansFooter">ZAYRO · GESTÃO INTELIGENTE PARA BARBEARIAS</footer>
     </main>
   );
