@@ -143,16 +143,16 @@ function supabaseStore(admin: any): KiwifyStore {
           },
           { onConflict: "provider,provider_subscription_id" },
         )
-        .select("id,barbershop_id")
+        .select("id,shop_id")
         .single();
       if (error) throw error;
 
-      if (!entitlement.barbershop_id) return { linkedToShop: false };
+      if (!entitlement.shop_id) return { linkedToShop: false };
 
       // Já vinculado: espelha em subscriptions para o paywall enxergar.
       const { error: subError } = await admin.from("subscriptions").upsert(
         {
-          barbershop_id: entitlement.barbershop_id,
+          shop_id: entitlement.shop_id,
           plan_id: data.planId,
           status: data.status,
           provider: "kiwify",
