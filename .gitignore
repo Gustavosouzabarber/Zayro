@@ -4,4 +4,8 @@ out
 .env
 .env.local
 .env.*.local
+!.env.example
+*.tsbuildinfo
+coverage
 .DS_Store
+next-env.d.ts
