@@ -1,5 +1,5 @@
 const plans = [
-  { name: "Start", price: "49,90", limit: "2 profissionais", description: "Para começar a organizar sua barbearia.", href: "https://pay.kiwify.com.br/Vlouteb" },
+  { name: "Start", price: "49,90", limit: "1 profissional", description: "Para começar a organizar sua barbearia.", href: "https://pay.kiwify.com.br/Vlouteb" },
   { name: "Pro", price: "99,90", limit: "5 profissionais", description: "Para barbearias com equipe em crescimento.", href: "https://pay.kiwify.com.br/vbjvXPU", featured: true },
   { name: "Business", price: "179,90", limit: "15 profissionais", description: "Para operações maiores e equipes completas.", href: "https://pay.kiwify.com.br/akNJX6F" },
 ];
