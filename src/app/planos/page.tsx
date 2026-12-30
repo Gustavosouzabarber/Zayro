@@ -1,7 +1,7 @@
 const plans = [
-  { name: "Start", price: "39,90", limit: "1 profissional", description: "Para começar a organizar sua barbearia.", href: "https://pay.kiwify.com.br/Vlouteb" },
-  { name: "Pro", price: "79,90", limit: "5 profissionais", description: "Para barbearias com equipe em crescimento.", href: "https://pay.kiwify.com.br/vbjvXPU", featured: true },
-  { name: "Business", price: "129,90", limit: "15 profissionais", description: "Para operações maiores e equipes completas.", href: "https://pay.kiwify.com.br/akNJX6F" },
+  { name: "Start", price: "49,90", limit: "2 profissionais", description: "Para começar a organizar sua barbearia.", href: "https://pay.kiwify.com.br/Vlouteb" },
+  { name: "Pro", price: "99,90", limit: "5 profissionais", description: "Para barbearias com equipe em crescimento.", href: "https://pay.kiwify.com.br/vbjvXPU", featured: true },
+  { name: "Business", price: "179,90", limit: "15 profissionais", description: "Para operações maiores e equipes completas.", href: "https://pay.kiwify.com.br/akNJX6F" },
 ];
 
 export default function PlansPage() {
@@ -31,7 +31,7 @@ export default function PlansPage() {
       </section>
       <p className="plansGuarantee">Todos os planos incluem garantia de 7 dias. Consulte as condições no checkout.</p>
       <p style={{ textAlign: "center", margin: "18px auto 36px" }}>Quer conhecer o sistema antes? <a href="/contato" style={{ textDecoration: "underline" }}>Solicite uma apresentação ↗</a></p>
-      <footer className="plansFooter">ZAYRO · GESTÃO INTELIGENTE PARA BARBEARIAS</footer>
+      <footer className="plansFooter">ZAYRO · GESTÃO INTELIGENTE PARA BARBEARIAS · <a href="/termos">TERMOS</a> · <a href="/privacidade">PRIVACIDADE</a></footer>
     </main>
   );
 }
