@@ -17,8 +17,10 @@
 -- rodar esta migration duas vezes não quebra nem duplica dados.
 --
 -- Reconciliada em 2026-12-30 com o schema REAL de produção (inspeção no
--- painel): subscriptions e shop_members usam shop_id; plans usa
--- is_active e max_members; preços reais 49,90/99,90/179,90, limites 2/5/15.
+-- painel): subscriptions e shop_members usam shop_id; plans usa active
+-- (sem coluna de limite de membros); preços de venda confirmados por
+-- Gustavo: 49,90/99,90/179,90, limites 1/5/15 profissionais. Em produção
+-- plans ainda está 39,90/79,90/129,90 — o update abaixo corrige.
 -- subscriptions já tem provider, provider_customer_id,
 -- provider_subscription_id, current_period_start/end, cancel_at_period_end,
 -- trial_ends_at e updated_at — os "add column if not exists" abaixo são
@@ -131,21 +133,37 @@ on public.billing_events for select to authenticated
 using ((select private.is_platform_admin()));
 
 -- ---------------------------------------------------------------------------
--- Planos comerciais — preços/limites REAIS confirmados por Gustavo em
--- 2026-12-30 e já presentes em produção. Só insere se faltar; NÃO altera
--- preço, limite nem checkout de plano existente.
+-- Planos comerciais — preços/limites de venda confirmados por Gustavo em
+-- 2026-12-30: Start 49,90/1 profissional, Pro 99,90/5, Business 179,90/15.
+-- Em produção plans ainda está 39,90/79,90/129,90, então além de inserir
+-- se faltar, atualiza os existentes para os valores confirmados.
+-- Idempotente: rodar de novo reaplica os mesmos valores, sem apagar dados.
+-- Colunas reais de plans: code, name, description, price_monthly,
+-- max_barbers, features, active, display_order, kiwify_*.
 -- ---------------------------------------------------------------------------
-insert into public.plans (code, name, description, price_monthly, max_barbers, max_members, is_active, display_order, kiwify_checkout_url)
-select 'start', 'Zayro Start', 'Para começar a organizar sua barbearia.', 49.90, 2, 2, true, 1, 'https://pay.kiwify.com.br/Vlouteb'
+insert into public.plans (code, name, description, price_monthly, max_barbers, active, display_order, kiwify_checkout_url)
+select 'start', 'Start', 'Plano para quem está começando', 49.90, 1, true, 1, 'https://pay.kiwify.com.br/Vlouteb'
 where not exists (select 1 from public.plans where code = 'start');
 
-insert into public.plans (code, name, description, price_monthly, max_barbers, max_members, is_active, display_order, kiwify_checkout_url)
-select 'pro', 'Zayro Pro', 'Para barbearias com equipe em crescimento.', 99.90, 5, 5, true, 2, 'https://pay.kiwify.com.br/vbjvXPU'
+insert into public.plans (code, name, description, price_monthly, max_barbers, active, display_order, kiwify_checkout_url)
+select 'pro', 'Pro', 'Plano para barbearias em crescimento', 99.90, 5, true, 2, 'https://pay.kiwify.com.br/vbjvXPU'
 where not exists (select 1 from public.plans where code = 'pro');
 
-insert into public.plans (code, name, description, price_monthly, max_barbers, max_members, is_active, display_order, kiwify_checkout_url)
-select 'business', 'Zayro Business', 'Para operações maiores e equipes completas.', 179.90, 15, 15, true, 3, 'https://pay.kiwify.com.br/akNJX6F'
+insert into public.plans (code, name, description, price_monthly, max_barbers, active, display_order, kiwify_checkout_url)
+select 'business', 'Business', 'Plano para redes e operações maiores', 179.90, 15, true, 3, 'https://pay.kiwify.com.br/akNJX6F'
 where not exists (select 1 from public.plans where code = 'business');
+
+update public.plans set price_monthly = 49.90, max_barbers = 1, active = true,
+  kiwify_checkout_url = 'https://pay.kiwify.com.br/Vlouteb', updated_at = now()
+where code = 'start';
+
+update public.plans set price_monthly = 99.90, max_barbers = 5, active = true,
+  kiwify_checkout_url = 'https://pay.kiwify.com.br/vbjvXPU', updated_at = now()
+where code = 'pro';
+
+update public.plans set price_monthly = 179.90, max_barbers = 15, active = true,
+  kiwify_checkout_url = 'https://pay.kiwify.com.br/akNJX6F', updated_at = now()
+where code = 'business';
 
 -- ---------------------------------------------------------------------------
 -- Vínculo pós-compra: comprador logado reivindica a compra pelo e-mail.
