@@ -83,7 +83,7 @@ function BusinessHoursContent() {
       const { data, error } = await supabase.rpc("zayro_shop_access", { p_shop_id: shopId });
       if (!active) return;
       if (!error && data) { setAccess({ allowed: data.allowed === true, reason: String(data.reason || "no_subscription") }); return; }
-      const subs = await supabase.from("subscriptions").select("status,current_period_end").eq("barbershop_id", shopId);
+      const subs = await supabase.from("subscriptions").select("status,current_period_end").eq("shop_id", shopId);
       const decision = evaluateAccess({ subscriptions: subs.data || [] });
       if (active) setAccess({ allowed: decision.allowed, reason: decision.reason });
     }
