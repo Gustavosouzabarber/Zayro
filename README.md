@@ -15,7 +15,7 @@ SaaS de gestão para barbearias, com painel operacional, agendamento público e 
 - Edição e exclusão de cadastros operacionais compatíveis.
 - Configuração semanal de expediente, fuso horário e intervalo de agendamento.
 - Página pública de agendamento por slug, consultando catálogo e horários disponíveis no servidor.
-- Página pública de planos (Start R$49,90 / Pro R$99,90 / Business R$179,90; limites de 2/5/15 profissionais) com checkout Kiwify. Preços reais confirmados em 2026-12-30 e iguais aos da tabela `plans` em produção.
+- Página pública de planos (Start R$49,90 / Pro R$99,90 / Business R$179,90; limites de 1/5/15 profissionais) com checkout Kiwify. Preços/limites confirmados por Gustavo em 2026-12-30; a migration da Fase B atualiza a tabela `plans` em produção (hoje 39,90/79,90/129,90) para esses valores.
 - **Paywall**: o painel operacional (e a tela de expediente) só abre com assinatura ativa/trialing ou período pago vigente. Admin global nunca é bloqueado. Regra central em `src/lib/billing.ts` (`ACCESS_RULES`), espelhada na função SQL `zayro_shop_access`. Sem período de teste por padrão (`trialDays: 0`).
 - **Webhook Kiwify** (`supabase/functions/kiwify-webhook`): valida a assinatura HMAC-SHA1 do corpo cru, é idempotente por `order_id + webhook_event_type`, registra tudo em `billing_events`, grava o direito de acesso em `billing_entitlements` e espelha em `subscriptions` quando a barbearia já está vinculada.
 - **Vínculo pós-compra**: quem compra antes de ter conta se cadastra com o mesmo e-mail da compra, confirma o e-mail, cria a barbearia e a assinatura é vinculada automaticamente (`claim_billing_entitlement`).
@@ -77,7 +77,7 @@ Os testes ficam em `tests/` e usam o runner nativo do Node (`node --test`), impo
 - **Fase D — Checkout**: confirmar produtos recorrentes e preços na Kiwify, cadastrar o webhook (passo a passo acima), compra de teste ponta a ponta.
 - **Fase E — Piloto e venda**: piloto fechado (Abraão + 2–3 barbearias), corrigir o que quebrar, revisar Termos/Privacidade, canal de suporte e só então abrir a venda.
 
-Decisões ainda abertas: teste grátis ou paga para entrar, Supabase Pro já ou depois (Gustavo escolheu reativar no gratuito em 2026-12-30), Railway ou Vercel e qual domínio. Preços/limites decididos: 49,90/99,90/179,90 e 2/5/15.
+Decisões ainda abertas: teste grátis ou paga para entrar, Supabase Pro já ou depois (Gustavo escolheu reativar no gratuito em 2026-12-30), Railway ou Vercel e qual domínio. Preços/limites decididos: 49,90/99,90/179,90 e 1/5/15.
 
 ## Estado atual
-Fase A concluída e código adaptado à produção em 2026-12-30 (preços reais, schema real `shop_id`/`is_active`, env `KIWIFY_WEBHOOK_SECRET`, nova `create-barbershop` sem assinatura gratuita). Supabase reativado no plano gratuito e inspecionado; pacote de aplicação da Fase B em `~/workspace/zayro-audit/fase-b-pacote-2026-12-30.md`. Ainda falta aplicar a Fase B no painel, hospedagem/domínio e o webhook cadastrado na Kiwify.
+Fase A concluída e código adaptado à produção em 2026-12-30 (preços reais, schema real `shop_id`/`active`, env `KIWIFY_WEBHOOK_SECRET`, nova `create-barbershop` sem assinatura gratuita). Supabase reativado no plano gratuito e inspecionado; pacote de aplicação da Fase B em `~/workspace/zayro-audit/fase-b-pacote-2026-12-30.md`. Ainda falta aplicar a Fase B no painel, hospedagem/domínio e o webhook cadastrado na Kiwify.
