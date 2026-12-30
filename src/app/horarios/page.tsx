@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import { supabase } from "@/lib/supabase";
+import { accessReasonMessage, evaluateAccess, type AccessReason } from "@/lib/billing";
 
 type Shop = { id: string; name: string; role: string };
 type Day = { weekday: number; label: string; is_closed: boolean; opens_at: string; closes_at: string; slot_interval_minutes: number };
@@ -25,6 +26,7 @@ function BusinessHoursContent() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState("");
+  const [access, setAccess] = useState<{ allowed: boolean; reason: string } | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -69,6 +71,26 @@ function BusinessHoursContent() {
     return () => { active = false; };
   }, [shopId]);
 
+  useEffect(() => {
+    let active = true;
+    async function checkAccess() {
+      if (!supabase || !shopId) return;
+      setAccess(null);
+      const admin = await supabase.rpc("is_zayro_platform_admin");
+      if (!active) return;
+      if (admin.data === true) { setAccess({ allowed: true, reason: "platform_admin" }); return; }
+      await supabase.rpc("claim_billing_entitlement", { p_shop_id: shopId });
+      const { data, error } = await supabase.rpc("zayro_shop_access", { p_shop_id: shopId });
+      if (!active) return;
+      if (!error && data) { setAccess({ allowed: data.allowed === true, reason: String(data.reason || "no_subscription") }); return; }
+      const subs = await supabase.from("subscriptions").select("status,current_period_end").eq("barbershop_id", shopId);
+      const decision = evaluateAccess({ subscriptions: subs.data || [] });
+      if (active) setAccess({ allowed: decision.allowed, reason: decision.reason });
+    }
+    checkAccess();
+    return () => { active = false; };
+  }, [shopId]);
+
   function updateDay(index: number, patch: Partial<Day>) {
     setDays(current => current.map((d, i) => i === index ? { ...d, ...patch } : d));
   }
@@ -102,7 +124,10 @@ function BusinessHoursContent() {
     <p>Defina os dias e períodos em que seus clientes podem agendar.</p>
     {notice && <div className="notice">{notice}</div>}
     {shops.length > 1 && <label>Barbearia<select value={shopId} onChange={e=>setShopId(e.target.value)}>{shops.map(s=><option key={s.id} value={s.id}>{s.name}</option>)}</select></label>}
-    {!shops.length ? <p>Não encontramos uma barbearia vinculada a esta conta. Entre no sistema e confira seu acesso.</p> : <>
+    {!shops.length ? <p>Não encontramos uma barbearia vinculada a esta conta. Entre no sistema e confira seu acesso.</p> : access && !access.allowed ? <>
+      <p>{accessReasonMessage(access.reason as AccessReason)}</p>
+      <a className="planButton" href="/planos">VER PLANOS E ASSINAR <span>↗</span></a>
+    </> : <>
       <label>Fuso horário (IANA)<input value={timezone} onChange={e=>setTimezone(e.target.value)} placeholder="America/Sao_Paulo"/></label>
       <div className="hoursList">{days.map((d,i)=><div className="hoursRow" key={d.weekday}>
         <div className="hoursDay"><b>{d.label}</b><label className="closedToggle"><input type="checkbox" checked={d.is_closed} onChange={e=>updateDay(i,{is_closed:e.target.checked})}/> Fechado</label></div>
