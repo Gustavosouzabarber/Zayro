@@ -17,7 +17,7 @@
 -- rodar esta migration duas vezes não quebra nem duplica dados.
 --
 -- Reconciliada em 2026-12-30 com o schema REAL de produção (inspeção no
--- painel): subscriptions usa barbershop_id (não shop_id); plans usa
+-- painel): subscriptions e shop_members usam shop_id; plans usa
 -- is_active e max_members; preços reais 49,90/99,90/179,90, limites 2/5/15.
 -- subscriptions já tem provider, provider_customer_id,
 -- provider_subscription_id, current_period_start/end, cancel_at_period_end,
@@ -48,8 +48,8 @@ alter table public.subscriptions
 create unique index if not exists subscriptions_provider_sub_uidx
   on public.subscriptions (provider, provider_subscription_id);
 
-create index if not exists subscriptions_barbershop_status_idx
-  on public.subscriptions (barbershop_id, status);
+create index if not exists subscriptions_shop_status_idx
+  on public.subscriptions (shop_id, status);
 
 -- Membros da barbearia podem LER a própria assinatura (paywall no cliente).
 -- Escrita continua só do admin global (policies existentes) e do service_role.
@@ -57,7 +57,7 @@ grant select on public.subscriptions to authenticated;
 drop policy if exists "Members can view own subscriptions" on public.subscriptions;
 create policy "Members can view own subscriptions"
 on public.subscriptions for select to authenticated
-using (private.is_shop_member(barbershop_id));
+using (private.is_shop_member(shop_id));
 
 -- ---------------------------------------------------------------------------
 -- billing_entitlements: compra aguardando/confirmando vínculo com a conta
@@ -75,7 +75,7 @@ create table if not exists public.billing_entitlements (
   cancel_at_period_end boolean not null default false,
   last_order_id text,
   user_id uuid references auth.users(id) on delete set null,
-  barbershop_id uuid references public.barbershops(id) on delete set null,
+  shop_id uuid references public.barbershops(id) on delete set null,
   linked_at timestamptz,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
@@ -85,8 +85,8 @@ create table if not exists public.billing_entitlements (
 
 create index if not exists billing_entitlements_email_idx
   on public.billing_entitlements (lower(customer_email));
-create index if not exists billing_entitlements_barbershop_idx
-  on public.billing_entitlements (barbershop_id) where barbershop_id is not null;
+create index if not exists billing_entitlements_shop_idx
+  on public.billing_entitlements (shop_id) where shop_id is not null;
 
 alter table public.billing_entitlements enable row level security;
 revoke all on public.billing_entitlements from anon, authenticated;
@@ -184,7 +184,7 @@ begin
   select * into v_entitlement
   from public.billing_entitlements
   where lower(customer_email) = v_email
-    and (barbershop_id is null or barbershop_id = p_shop_id)
+    and (shop_id is null or shop_id = p_shop_id)
   order by updated_at desc
   limit 1;
 
@@ -194,14 +194,14 @@ begin
 
   update public.billing_entitlements
   set user_id = v_user_id,
-      barbershop_id = p_shop_id,
+      shop_id = p_shop_id,
       linked_at = coalesce(linked_at, now()),
       updated_at = now()
   where id = v_entitlement.id;
 
   -- Espelha em subscriptions (uma linha por assinatura do gateway).
   insert into public.subscriptions (
-    barbershop_id, plan_id, status, provider, provider_subscription_id,
+    shop_id, plan_id, status, provider, provider_subscription_id,
     provider_customer_email, current_period_end, cancel_at_period_end, updated_at
   ) values (
     p_shop_id, v_entitlement.plan_id, v_entitlement.status, v_entitlement.provider,
@@ -210,7 +210,7 @@ begin
   )
   on conflict (provider, provider_subscription_id)
   do update set
-    barbershop_id = excluded.barbershop_id,
+    shop_id = excluded.shop_id,
     plan_id = excluded.plan_id,
     status = excluded.status,
     provider_customer_email = excluded.provider_customer_email,
@@ -263,7 +263,7 @@ begin
     select s.status, s.current_period_end, p.code as plan_code
     from public.subscriptions s
     left join public.plans p on p.id = s.plan_id
-    where s.barbershop_id = p_shop_id
+    where s.shop_id = p_shop_id
     order by s.updated_at desc nulls last, s.created_at desc
   loop
     if v_sub.status in ('active', 'trialing')
