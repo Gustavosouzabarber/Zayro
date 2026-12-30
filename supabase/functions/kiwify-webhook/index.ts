@@ -98,7 +98,7 @@ function supabaseStore(admin: any): KiwifyStore {
       const { data, error } = await admin
         .from("plans")
         .select("id,code,price_monthly,kiwify_product_id,kiwify_plan_id,kiwify_checkout_url")
-        .eq("is_active", true);
+        .eq("active", true);
       if (error) throw error;
       // deno-lint-ignore no-explicit-any
       return (data ?? []).map((p: any) => ({
