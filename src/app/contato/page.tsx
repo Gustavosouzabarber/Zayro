@@ -95,7 +95,7 @@ export default function ContactPage() {
           </form>
         )}
       </section>
-      <footer className="plansFooter">ZAYRO · GESTÃO INTELIGENTE PARA BARBEARIAS</footer>
+      <footer className="plansFooter">ZAYRO · GESTÃO INTELIGENTE PARA BARBEARIAS · <a href="/termos">TERMOS</a> · <a href="/privacidade">PRIVACIDADE</a></footer>
     </main>
   );
 }
